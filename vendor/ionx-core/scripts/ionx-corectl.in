@@ -1,0 +1,99 @@
+#!/system/bin/sh
+# ionx-corectl — lifecycle helper for the ionx-core daemon.
+# start   : requires root (start via an exploit loader or an existing root shell).
+# stop    : works for anyone who can connect to the socket (uses protocol 'Q').
+# restart : stop + start (start part requires root).
+# status  : reports daemon state.
+
+CORE="@LIBEXEC_DIR@/ionx-core"
+SOCK="${IONX_SOCK:-@DEFAULT_SOCK@}"
+LOG="${IONX_LOG:-@DEFAULT_LOG@}"
+HOMEDIR="${IONX_HOME:-@DEFAULT_HOME@}"
+
+if [ -z "$LOG" ]; then
+    LOG="${SOCK%/*}/ionx.log"
+fi
+
+export IONX_SOCK="$SOCK" IONX_LOG="$LOG" IONX_HOME="$HOMEDIR"
+
+get_pidfile() {
+    if [ -n "${IONX_PID:-}" ]; then
+        echo "$IONX_PID"
+    else
+        echo "${SOCK%/*}/ionx.pid"
+    fi
+}
+
+do_start() {
+    cur_uid=$(id -u)
+    if [ "$cur_uid" != "0" ]; then
+        echo "ionx-core: start requires root (current uid=$cur_uid)." >&2
+        echo "  Start the daemon from a root provider (exploit loader or root shell)." >&2
+        echo "  Once running, non-root users (Termux / owner uid) can use 'su' or 'ionx' directly." >&2
+        return 1
+    fi
+    # Probe if a live daemon already answers on the socket (avoid duplicate)
+    pidf=$(get_pidfile)
+    if "$CORE" --socket "$SOCK" --ping >/dev/null 2>&1; then
+        p=""
+        [ -f "$pidf" ] && p=$(cat "$pidf" 2>/dev/null)
+        echo "ionx-core: already running (pid ${p:-?}, socket $SOCK)"
+        return 0
+    fi
+
+    "$CORE" --daemonize
+    i=0
+    while [ $i -lt 40 ]; do
+        if [ -S "$SOCK" ]; then
+            p=""
+            [ -f "$pidf" ] && p=$(cat "$pidf" 2>/dev/null)
+            echo "ionx-core: started (pid ${p:-?}, socket $SOCK)"
+            return 0
+        fi
+        i=$((i + 1))
+        sleep 0.1
+    done
+    echo "ionx-core: daemon did not become ready in time; check log: $LOG" >&2
+    return 1
+}
+
+do_stop() {
+    if [ ! -S "$SOCK" ]; then
+        echo "ionx-core: not running (no socket $SOCK)"
+        rm -f "$(get_pidfile)" 2>/dev/null
+        return 0
+    fi
+    "$CORE" --socket "$SOCK" --stop >/dev/null 2>&1
+    i=0
+    while [ $i -lt 30 ]; do
+        if [ ! -S "$SOCK" ]; then
+            rm -f "$(get_pidfile)" 2>/dev/null
+            echo "ionx-core: stopped"
+            return 0
+        fi
+        i=$((i + 1))
+        sleep 0.1
+    done
+    echo "ionx-core: stop request sent but socket still present" >&2
+    return 1
+}
+
+do_status() {
+    pidf=$(get_pidfile)
+    p=""
+    [ -f "$pidf" ] && p=$(cat "$pidf" 2>/dev/null)
+    if "$CORE" --socket "$SOCK" --ping >/dev/null 2>&1; then
+        echo "ionx-core: running (pid ${p:-?}, socket $SOCK)"
+        return 0
+    fi
+    echo "ionx-core: not running (socket $SOCK)"
+    return 1
+}
+
+case "${1:-status}" in
+    start) do_start ;;
+    stop) do_stop ;;
+    restart) do_stop && do_start ;;
+    status) do_status ;;
+    *) echo "usage: ionx-corectl {start|stop|restart|status}" >&2; exit 2 ;;
+esac

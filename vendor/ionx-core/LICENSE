@@ -1,0 +1,11 @@
+ionx-core uses per-file licensing (see SPDX headers and NOTICE):
+
+1. src/ionx_core.c is licensed under the Apache License, Version 2.0.
+   Full license text: licenses/Apache-2.0.txt
+
+2. Shell scripts derived from ghostlock-play3/scripts (and marked
+   SPDX-License-Identifier: GPL-3.0-or-later) are licensed under the
+   GNU General Public License v3.0 or later.
+   Full license text: licenses/GPL-3.0-or-later.txt
+
+New original files without an explicit SPDX header default to Apache-2.0.

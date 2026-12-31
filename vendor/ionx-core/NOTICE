@@ -1,0 +1,17 @@
+ionx-core
+Copyright (C) 2026 ionx-core contributors
+
+Licensing in this repository is per-file (see SPDX headers):
+
+- src/ionx_core.c is licensed under Apache-2.0 (see licenses/Apache-2.0.txt and LICENSE).
+  It is derived from ghostlock-play3 tools/su_daemon.c:
+    SPDX-License-Identifier: Apache-2.0, Modifications Copyright (C) 2026 yoyicue.
+
+- Shell scripts derived from ghostlock-play3 scripts/ carry SPDX-License-Identifier:
+  GPL-3.0-or-later (see licenses/GPL-3.0-or-later.txt), original copyright
+  Copyright (C) 2026 yoyicue (with modifications by ionx-core contributors noted inline):
+    scripts/ionx-su
+    scripts/setup_termux_sudo.sh
+    scripts/setup_termux_su.sh
+    scripts/extras/setup_swap.sh
+    scripts/extras/activate_swap.sh
